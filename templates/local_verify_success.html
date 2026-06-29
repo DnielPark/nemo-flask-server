@@ -96,13 +96,27 @@ body {
       브라우저에 토큰이 저장되었습니다.<br>
       다음부터는 자동으로 인증됩니다.
     </div>
-    <a class="btn-primary" href="/local">📂 로컬 폴더 열기</a>
-    {% if token %}
+    <button class="btn-primary" onclick="openLocal()">📂 로컬 폴더 열기</button>
+    <p style="margin-top:16px;font-size:12px;color:var(--muted)">
+      버튼이 새 탭에서 열립니다. 닫으셔도 됩니다.
+    </p>
     <div class="token-box">
-      🔑 {{ token[:12] }}...{{ token[-8:] }}
+      🔑 토큰: {{ token[:16] }}...<br>
+      <span style="font-size:10px;color:#666">자동 인증됩니다. 별도 저장 불필요</span>
     </div>
-    {% endif %}
   </div>
 </div>
+<script>
+function openLocal() {
+  window.open('/local', '_blank');
+}
+// iframe 감지: 웹메일 내부면 안내 메시지 표시
+if (window.self !== window.top) {
+  var p = document.createElement('p');
+  p.style.cssText = 'margin-top:20px;font-size:13px;color:var(--muted);line-height:1.6';
+  p.textContent = '⚠ 웹메일 창 안에서 열렸습니다. "로컬 폴더 열기" 버튼을 누르면 새 탭에서 열립니다.';
+  document.querySelector('.auth-box').appendChild(p);
+}
+</script>
 </body>
 </html>

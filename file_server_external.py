@@ -135,6 +135,7 @@ if not _sk:
 app.secret_key = _sk
 # 업로드 하드 상한 (백스톱). 정상 100MB + 멀티파트 오버헤드 여유 10MB.
 app.config['MAX_CONTENT_LENGTH'] = 110 * 1024 * 1024
+app.config['TEMPLATES_AUTO_RELOAD'] = True
 
 # ── 요청 로깅 ────────────────────────────────
 @app.before_request
@@ -217,7 +218,7 @@ def send_verification_email(to_email, verify_link, code):
         아래 버튼을 클릭하면 로컬 폴더에 접속할 수 있는 토큰이 발급됩니다.
       </p>
       <div style="text-align: center; margin: 28px 0;">
-        <a href="{verify_link}" style="
+        <a href="{verify_link}" target="_blank" rel="noopener noreferrer" style="
           display: inline-block;
           background: #2f81f7;
           color: #fff;
@@ -230,7 +231,7 @@ def send_verification_email(to_email, verify_link, code):
       </div>
       <p style="color: #888; font-size: 12px;">
         또는 브라우저에서 다음 링크를 직접 열어주세요:<br>
-        <a href="{verify_link}" style="color: #2f81f7; word-break: break-all;">{verify_link}</a>
+        <a href="{verify_link}" target="_blank" rel="noopener noreferrer" style="color: #2f81f7; word-break: break-all;">{verify_link}</a>
       </p>
       <p style="color: #888; font-size: 12px; margin-top: 20px;">
         인증 코드: <strong>{code}</strong> (10분 후 만료)
@@ -314,10 +315,20 @@ def fmt_size(size):
 def is_authenticated(project_key):
     return session.get(f"auth_{project_key}") is True
 
+import re as _re
+
+def _nat_key(item):
+    """자연 정렬 키: 숫자 접두사는 자릿수 패딩, 나머진 이름순"""
+    name = item.name
+    m = _re.match(r'(\d+)', name)
+    if m:
+        return (0, not item.is_dir(), m.group(1).zfill(10), name.lower())
+    return (1, not item.is_dir(), name.lower())
+
 def get_entries(folder: Path, project_key: str, sub: str):
     entries = []
     try:
-        for item in sorted(folder.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower())):
+        for item in sorted(folder.iterdir(), key=_nat_key):
             # .backup 폴더는 UI에서 숨김
             if item.name == ".backup":
                 continue
@@ -1041,14 +1052,15 @@ def local_verify():
 
     print(f"[TOKEN] 토큰 발행: {email} → {new_token[:16]}...")
 
-    # 쿠키 저장 후 리다이렉트
-    resp = make_response(redirect(url_for("local_browse")))
+    # 쿠키 저장 후 성공 페이지 렌더링 (302 리다이렉트 대신)
+    # 웹메일 iframe 내에서 열리면 302 리다이렉트가 제대로 안 될 수 있음
+    resp = make_response(render_template("local_verify_success.html", email=email, token=new_token))
     resp.set_cookie(
         "local_token", new_token,
         max_age=30*24*3600,
         httponly=True,
         secure=True,
-        samesite="Lax",
+        samesite="None",
         path="/"
     )
     return resp
