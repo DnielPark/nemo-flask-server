@@ -708,7 +708,11 @@ def files(project_key, subpath):
     target = safe_path(base, subpath)
 
     if target.is_file():
-        return send_from_directory(target.parent, target.name, as_attachment=True)
+        resp = send_from_directory(target.parent, target.name, as_attachment=True)
+        resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        resp.headers["Pragma"] = "no-cache"
+        resp.headers["Expires"] = "0"
+        return resp
     if not target.is_dir():
         abort(404)
 
@@ -738,7 +742,11 @@ def local_browse(subpath):
     target = safe_path(SHARED_FOLDER, subpath)
 
     if target.is_file():
-        return send_from_directory(target.parent, target.name, as_attachment=True)
+        resp = send_from_directory(target.parent, target.name, as_attachment=True)
+        resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        resp.headers["Pragma"] = "no-cache"
+        resp.headers["Expires"] = "0"
+        return resp
     if not target.is_dir():
         abort(404)
 
